@@ -1,6 +1,6 @@
 import typescript from "rollup-plugin-typescript2"
 import cleaner from "rollup-plugin-cleaner"
-import pkg from "./package.json" assert { type: "json" }
+import pkg from "./package.json" with { type: "json" }
 
 export default [
   {

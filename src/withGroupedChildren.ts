@@ -1,6 +1,7 @@
+import type * as React from "react"
 import { Children, createElement } from "react"
 import { proxyComponentFactory } from "./proxyComponentFactory"
-import { isNullValueKey, typedKeys } from "./typeGuards"
+import { hasPropsWithChildren, isNullValueKey, typedKeys } from "./typeGuards"
 import type {
   ExtractionConfig,
   ChildMatcher,
@@ -9,6 +10,7 @@ import type {
   Config,
   DefaultTraverseChildren,
   GroupedChildrenProps,
+  OptimizedReactChild,
   SwapNullWithComponent,
   WithGroupedChildrenComponent,
 } from "./types"
@@ -19,7 +21,7 @@ export const getDefaultFactory =
   (key: string) =>
     proxyComponentFactory(`${rootName}.${key}`)
 export const defaultTraverseChildren: DefaultTraverseChildren = (c) =>
-  (c && typeof c === "object" && "props" in c && c.props.children) || undefined
+  (hasPropsWithChildren(c) && c.props.children) || undefined
 export const defaultComponentMatcher: ChildMatcher = (c, _, t) =>
   !!c && typeof c === "object" && "type" in c && c.type === t
 
@@ -36,7 +38,7 @@ export const extractChildren = <S extends ChildrenSpec, T>(
   children: React.ReactNode | undefined,
   parsedSpec: SwapNullWithComponent<S>,
   config: ExtractionConfig<T>,
-) => {
+): { specChildren: GroupedChildrenProps<S, T>; restChildren: OptimizedReactChild } => {
   const {
     childrenToArray = Children.toArray,
     componentMatcher = defaultComponentMatcher,

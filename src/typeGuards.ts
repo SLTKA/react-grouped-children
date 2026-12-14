@@ -1,3 +1,11 @@
+import type * as React from "react"
+/**
+ * Narrows a React child to an element-like object whose `props` is an object.
+ * Mirrors the runtime checks previously done inline in `defaultTraverseChildren`.
+ */
+export const hasPropsWithChildren = (c: unknown): c is { props: React.PropsWithChildren } =>
+  typeof c === "object" && c !== null && "props" in c && typeof c.props === "object" && c.props !== null
+
 export const hasProperty = <T extends Record<PropertyKey, unknown>, K extends keyof T>(
   obj: T | unknown,
   propName: K,

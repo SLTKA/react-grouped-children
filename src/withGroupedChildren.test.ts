@@ -1,6 +1,7 @@
-import { Children, createElement, Fragment } from "react"
+import { Children, createElement, Fragment, isValidElement } from "react"
 import { renderToString } from "react-dom/server"
 import { TraverseChildren } from "./types"
+import { hasPropsWithChildren } from "./typeGuards"
 import { withGroupedChildren } from "./withGroupedChildren"
 
 describe("withGroupedChildren", () => {
@@ -11,9 +12,9 @@ describe("withGroupedChildren", () => {
     EmptyGroupWithProxy: null,
   }
 
-  const component = jest.fn<React.ReactElement | null, [React.PropsWithChildren<{ testProp: string }>]>(
-    ({ children }) => createElement(Fragment, {}, children),
-  )
+  const component: jest.Mock<React.ReactElement | null, [React.PropsWithChildren<{ testProp: string }>]> & {
+    displayName?: string
+  } = jest.fn(({ children }) => createElement(Fragment, {}, children))
 
   it("should set right component name from name", () => {
     const WrappedComponent = withGroupedChildren({ childrenSpec })(component)
@@ -21,7 +22,7 @@ describe("withGroupedChildren", () => {
   })
 
   it("should set right component name from displayName", () => {
-    ;(component as unknown as { displayName: string }).displayName = "ComponentTest"
+    component.displayName = "ComponentTest"
     const WrappedComponent = withGroupedChildren({ childrenSpec })(component)
 
     expect(WrappedComponent.displayName).toBe("WithGroupedChildren(ComponentTest)")
@@ -35,16 +36,14 @@ describe("withGroupedChildren", () => {
     component.mockClear()
     renderToString(createElement(WrappedComponent, props, ...children))
 
-    expect(component).toHaveBeenCalledWith(
-      {
-        ...props,
-        groupName: [],
-        groupWithProxy: [],
-        emptyGroupWithProxy: [],
-        children,
-      },
-      {},
-    )
+    expect(component).toHaveBeenCalledTimes(1)
+    expect(component.mock.calls[0][0]).toEqual({
+      ...props,
+      groupName: [],
+      groupWithProxy: [],
+      emptyGroupWithProxy: [],
+      children,
+    })
   })
 
   it("should pass the grouped children to the component", () => {
@@ -65,16 +64,14 @@ describe("withGroupedChildren", () => {
     component.mockClear()
     renderToString(createElement(WrappedComponent, props, children))
 
-    expect(component).toBeCalledWith(
-      {
-        ...props,
-        groupName: Children.toArray([child1, child2]),
-        groupWithProxy: ["child of GroupWithProxy 3", ["child 1 of GroupWithProxy 4", "child 2 of GroupWithProxy 4"]],
-        emptyGroupWithProxy: [],
-        children: ["random"],
-      },
-      {},
-    )
+    expect(component).toHaveBeenCalledTimes(1)
+    expect(component.mock.calls[0][0]).toEqual({
+      ...props,
+      groupName: Children.toArray([child1, child2]),
+      groupWithProxy: ["child of GroupWithProxy 3", ["child 1 of GroupWithProxy 4", "child 2 of GroupWithProxy 4"]],
+      emptyGroupWithProxy: [],
+      children: ["random"],
+    })
   })
 
   it("should use the provided childrenToArray function", () => {
@@ -88,16 +85,14 @@ describe("withGroupedChildren", () => {
     renderToString(createElement(WrappedComponent, props, children))
 
     expect(childrenToArray).toHaveBeenCalledWith(children)
-    expect(component).toHaveBeenCalledWith(
-      {
-        ...props,
-        groupName: [],
-        groupWithProxy: [],
-        emptyGroupWithProxy: [],
-        children: [1, 2, 3],
-      },
-      {},
-    )
+    expect(component).toHaveBeenCalledTimes(1)
+    expect(component.mock.calls[0][0]).toEqual({
+      ...props,
+      groupName: [],
+      groupWithProxy: [],
+      emptyGroupWithProxy: [],
+      children: [1, 2, 3],
+    })
   })
 
   it("should use the provided proxyComponentFactory function", () => {
@@ -113,7 +108,7 @@ describe("withGroupedChildren", () => {
 
   it("should use the provided traverseChildren function", () => {
     const traverseChildren = jest.fn<number, Parameters<TraverseChildren<number>>>(
-      (c) => (c && typeof c === "object" && "props" in c && Children.count(c.props.children)) || -1,
+      (c) => (hasPropsWithChildren(c) && Children.count(c.props.children)) || -1,
     )
     component.mockClear()
     const WrappedComponent = withGroupedChildren({ childrenSpec, traverseChildren })(component)
@@ -139,16 +134,14 @@ describe("withGroupedChildren", () => {
     expect(customMatcher(traverseChildren.mock.calls[1][0], child4)).toEqual(true)
     expect(customMatcher(traverseChildren.mock.calls[2][0], child5)).toEqual(true)
 
-    expect(component).toBeCalledWith(
-      {
-        ...props,
-        groupName: Children.toArray([child1, child2]),
-        groupWithProxy: [1, 2],
-        emptyGroupWithProxy: [-1],
-        children: ["random"],
-      },
-      {},
-    )
+    expect(component).toHaveBeenCalledTimes(1)
+    expect(component.mock.calls[0][0]).toEqual({
+      ...props,
+      groupName: Children.toArray([child1, child2]),
+      groupWithProxy: [1, 2],
+      emptyGroupWithProxy: [-1],
+      children: ["random"],
+    })
   })
 
   it("should use the provided getComponentName function", () => {
@@ -162,18 +155,7 @@ describe("withGroupedChildren", () => {
 })
 
 function customMatcher(nodeA: React.ReactNode, nodeB: React.ReactNode): boolean {
-  return typeof nodeA === "string" ||
-    typeof nodeA === "number" ||
-    typeof nodeA === "boolean" ||
-    nodeA === null ||
-    nodeA === undefined
-    ? nodeA === nodeB
-    : Symbol.iterator in nodeA
-    ? nodeA === nodeB
-    : (nodeB &&
-        (typeof nodeB === "object" || typeof nodeB === "function") &&
-        "type" in nodeB &&
-        nodeA.type === nodeB.type &&
-        nodeA.props === nodeB.props) ||
-      false
+  return isValidElement(nodeA) && isValidElement(nodeB)
+    ? nodeA.type === nodeB.type && nodeA.props === nodeB.props
+    : nodeA === nodeB
 }
