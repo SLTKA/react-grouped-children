@@ -1,3 +1,4 @@
+import type * as React from "react"
 import { PureComponent } from "react"
 
 // Should be a pure class https://github.com/DefinitelyTyped/DefinitelyTyped/issues/33006

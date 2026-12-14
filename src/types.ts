@@ -1,3 +1,4 @@
+import type * as React from "react"
 export type DefaultTraverseChildren = TraverseChildren<React.ReactNode | undefined>
 
 /**
@@ -24,7 +25,9 @@ export type GroupedChildrenProps<S extends ChildrenSpec, T = ReturnType<DefaultT
   [key in Uncapitalize<keyof S & string>]: Array<null extends S[key] ? T | undefined : React.ReactNode>
 }
 
-export type ToArray = (children: React.ReactNode | React.ReactNode[]) => Array<Exclude<React.ReactNode, boolean | null | undefined>>
+export type ToArray = (
+  children: React.ReactNode | React.ReactNode[],
+) => Array<Exclude<React.ReactNode, boolean | null | undefined>>
 
 export type ChildrenSpec = Record<string, React.ComponentType<object> | null>
 

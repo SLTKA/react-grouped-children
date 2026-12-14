@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "paths": {
+      "react-grouped-children": ["../dist/index.d.ts"],
+      "react": ["../.react18/node_modules/@types/react"],
+      "react/*": ["../.react18/node_modules/@types/react/*"]
+    }
+  }
+}

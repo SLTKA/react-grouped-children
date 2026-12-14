@@ -102,3 +102,6 @@ dist
 
 # TernJS port file
 .tern-port
+
+# React 18 test install (scripts/test-react18.mjs)
+.react18/
